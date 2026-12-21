@@ -84,10 +84,14 @@ function render() {
 }
 
 function renderLogin(error = '') {
-  app.innerHTML = `<main class="login-layout"><section class="login-art"><a class="brand light" href="#"><span class="brand-mark">A</span><span><b>Athenaeum</b><small>PUBLIC LIBRARY</small></span></a><div class="login-quote"><span class="eyebrow">A PLACE FOR EVERY IDEA</span><h1>Good books.<br>Good company.<br><i>Room to think.</i></h1><p>Explore a collection built for curiosity and connection.</p></div><span class="login-art-foot">CYPERS KNOWLEDGE HUB · EST. 2026</span></section><section class="login-panel"><div class="login-form-wrap"><span class="eyebrow">MEMBER ACCESS</span><h2>Welcome back.</h2><p class="muted">Sign in to your library account.</p>${error ? `<div class="form-error" role="alert">${esc(error)}</div>` : ''}<form id="login-form"><label>Email address<input name="email" type="email" autocomplete="username" required autofocus></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary full" type="submit">Sign in <span>→</span></button></form><details class="demo-details"><summary>Demo accounts</summary><p><b>Librarian</b> librarian@athenaeum.edu · librarian123</p><p><b>Member</b> claire.bennett@athenaeum.edu · member123</p></details></div><span class="login-foot">Thoughtful reading starts here.</span></section></main>`;
+  app.innerHTML = `<main class="login-layout"><section class="login-art"><a class="brand light" href="#"><span class="brand-mark">A</span><span><b>Athenaeum</b><small>PUBLIC LIBRARY</small></span></a><div class="login-quote"><span class="eyebrow">A PLACE FOR EVERY IDEA</span><h1>Good books.<br>Good company.<br><i>Room to think.</i></h1><p>Explore a collection built for curiosity and connection.</p></div><span class="login-art-foot">CYPERS KNOWLEDGE HUB · EST. 2026</span></section><section class="login-panel"><div class="login-form-wrap login-card"><span class="eyebrow">MEMBER ACCESS</span><h2>Welcome back.</h2><p class="muted">Sign in to your library account.</p>${error ? `<div class="form-error" role="alert">${esc(error)}</div>` : ''}<form id="login-form"><label>Email address<input name="email" type="email" autocomplete="username" required autofocus></label><label>Password<div class="password-control"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-action="password-toggle" aria-controls="login-password" aria-label="Show password" aria-pressed="false">Show</button></div></label><button class="button primary full" type="submit">Sign in <span aria-hidden="true">→</span></button></form><details class="demo-details"><summary>Demo accounts</summary><p><b>Librarian</b> librarian@athenaeum.edu · librarian123</p><p><b>Member</b> claire.bennett@athenaeum.edu · member123</p></details></div><span class="login-foot">Thoughtful reading starts here.</span></section></main>`;
 }
 
 function formField(label, name, value = '', type = 'text', required = false, extra = '') { return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${required ? 'required' : ''} ${extra}></label>`; }
+function passwordField(label, name, required = false, extra = '') {
+  const id = `password-${name}`;
+  return `<label>${label}<div class="password-control"><input id="${id}" name="${name}" type="password" autocomplete="new-password" ${required ? 'required' : ''} ${extra}><button class="password-toggle" type="button" data-action="password-toggle" aria-controls="${id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>`;
+}
 function openDialog(title, body, submitLabel, kind) {
   const dialog = document.querySelector('#dialog'); activeDialog = kind;
   dialog.innerHTML = `<form id="modal-form" method="dialog"><div class="dialog-head"><div><p class="eyebrow">LIBRARY DESK</p><h2>${title}</h2></div><button type="button" class="close-button" data-action="dialog-close" aria-label="Close">×</button></div><div class="dialog-body">${body}</div><div class="dialog-actions"><button type="button" class="button secondary" data-action="dialog-close">Cancel</button><button class="button primary" type="submit">${submitLabel}</button></div></form>`;
@@ -97,7 +101,7 @@ function bookDialog(book = {}) {
   openDialog(book.id ? 'Edit book' : 'Add a book', `${formField('Title','title',book.title,'text',true)}${formField('Author','author',book.author,'text',true)}${formField('ISBN','isbn',book.isbn,'text',true)}<div class="form-row">${formField('Category','category',book.category,'text',true)}${formField('Copies','totalCopies',book.totalCopies ?? 1,'number',true,'min="1"')}</div><div class="form-row">${formField('Publication year','publicationYear',book.publicationYear,'number',false,'min="0" max="2100"')}${formField('Shelf location','shelfLocation',book.shelfLocation)}</div>${formField('Publisher','publisher',book.publisher)}${formField('Description','description',book.description)}<input type="hidden" name="id" value="${book.id || ''}">`, book.id ? 'Save book' : 'Add book', 'book');
 }
 function memberDialog(member = {}) {
-  openDialog(member.id ? 'Edit member' : 'Add a member', `${formField('Full name','fullName',member.fullName,'text',true)}${formField('Email','email',member.email,'email',true)}<div class="form-row">${formField('Member code','memberCode',member.memberCode,'text',true)}${formField('Department','department',member.department)}</div>${formField('Phone','phone',member.phone,'tel')}${member.id ? '' : formField('Initial password','password','','password',true,'minlength="6"')}${member.id ? formField('New password (optional)','password','','password',false,'minlength="6"') : ''}<label class="check-label"><input name="active" type="checkbox" ${member.active !== false ? 'checked' : ''}> Account active</label><input type="hidden" name="id" value="${member.id || ''}">`, member.id ? 'Save member' : 'Create member', 'member');
+  openDialog(member.id ? 'Edit member' : 'Add a member', `${formField('Full name','fullName',member.fullName,'text',true)}${formField('Email','email',member.email,'email',true)}<div class="form-row">${formField('Member code','memberCode',member.memberCode,'text',true)}${formField('Department','department',member.department)}</div>${formField('Phone','phone',member.phone,'tel')}${member.id ? '' : passwordField('Initial password','password',true,'minlength="6"')}${member.id ? passwordField('New password (optional)','password',false,'minlength="6"') : ''}<label class="check-label"><input name="active" type="checkbox" ${member.active !== false ? 'checked' : ''}> Account active</label><input type="hidden" name="id" value="${member.id || ''}">`, member.id ? 'Save member' : 'Create member', 'member');
 }
 function loanDialog() {
   const members = state.members.filter((m) => m.role === 'MEMBER' && m.active);
@@ -113,7 +117,19 @@ async function refresh(message) {
   state = await api('/api/bootstrap'); render(); if (message) toast(message);
 }
 async function logout() { await send('/api/auth/logout'); user = null; state = null; renderLogin(); }
-async function performAction(action, id) {
+async function performAction(action, id, button) {
+  if (action === 'password-toggle') {
+    const input = document.getElementById(button?.getAttribute('aria-controls'));
+    const toggle = button;
+    if (!input || !toggle) return;
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    toggle.textContent = visible ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} password`);
+    toggle.setAttribute('aria-pressed', String(visible));
+    input.focus({ preventScroll: true });
+    return;
+  }
   if (action === 'navigate-books') return go('books');
   if (action === 'book-new') return bookDialog();
   if (action === 'member-new') return memberDialog();
@@ -141,7 +157,7 @@ async function performAction(action, id) {
 
 document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-action]'); if (!button) return;
-  try { await performAction(button.dataset.action, button.dataset.id); } catch (error) { toast(error.message, 'error'); }
+  try { await performAction(button.dataset.action, button.dataset.id, button); } catch (error) { toast(error.message, 'error'); }
 });
 document.addEventListener('submit', async (event) => {
   const form = event.target;
