@@ -4,7 +4,6 @@ import { readStore } from '../infrastructure/store.js';
 import { AppError, requireRole } from '../domain/errors.js';
 
 const sessions = new Map();
-const attempts = new Map();
 const safeUser = (member) => ({ id: member.id, memberCode: member.memberCode, fullName: member.fullName, email: member.email, role: member.role, department: member.department });
 
 function cookieValue(request, key) {
@@ -38,15 +37,12 @@ export async function routeApi(request, response, url, body) {
   const user = currentUser(request);
   if (method === 'GET' && path === '/api/session') return { user };
   if (method === 'POST' && path === '/api/auth/login') {
-    const key = request.socket.remoteAddress || 'unknown'; const block = attempts.get(key);
-    if (block?.until > Date.now()) throw new AppError('Too many sign-in attempts. Try again in 15 minutes.', 429);
     const state = await readStore();
     const member = state.members.find((m) => m.email.toLowerCase() === String(body.email || '').trim().toLowerCase());
     if (!member || !member.active || !verifyPassword(body.password || '', member.passwordHash)) {
-      const count = (block?.count || 0) + 1; attempts.set(key, { count, until: count >= 8 ? Date.now() + 15 * 60 * 1000 : Date.now() + 15 * 60 * 1000 });
       throw new AppError('Email or password is incorrect.', 401);
     }
-    attempts.delete(key); const safe = safeUser(member); setSession(response, safe); return { user: safe };
+    const safe = safeUser(member); setSession(response, safe); return { user: safe };
   }
   if (method === 'POST' && path === '/api/auth/logout') { clearSession(request, response); return { ok: true }; }
   if (method === 'GET' && path === '/api/books') return { books: await listBooks(Object.fromEntries(url.searchParams)) };
