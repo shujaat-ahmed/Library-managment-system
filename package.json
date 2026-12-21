@@ -1,0 +1,9 @@
+{
+  "name": "athenaeum-library",
+  "version": "2.0.0",
+  "private": true,
+  "description": "JavaScript-only public library management system",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server/index.js", "check": "node --check server/index.js && node --check server/api/routes.js && node --check server/domain/errors.js && node --check server/infrastructure/store.js && node --check server/services/seed.js && node --check server/services/library.js && node --check public/assets/js/app.js" }
+}

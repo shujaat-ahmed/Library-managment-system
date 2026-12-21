@@ -1,44 +1,18 @@
-# CYPERS KNOWLEDGE HUB Public Library System
+# Athenaeum Library
 
-A public library web application built with **Java 25, Spring Boot, HTML, CSS, JavaScript, Thymeleaf, and an H2 database**.
+Library catalogue and lending desk built with HTML, CSS, browser JavaScript, and a JavaScript server. No framework or runtime package dependencies required.
 
-## What it does
+## Requirements
 
-- Sign in as a librarian or library member.
-- Browse and search the book catalog.
-- Add, update, and remove books (librarian).
-- Manage members, book loans, returns, and reservations.
-- View dashboard statistics and overdue books.
-- Members can view their loans and reservations.
+- Node.js 20 or newer
 
-## What you need
-
-1. **JDK 25** installed.
-2. **Apache Maven 3.9+** installed.
-3. Internet connection on the first run so Maven can download project dependencies.
-
-Check that Java and Maven are available in Command Prompt or PowerShell:
+## Run locally
 
 ```powershell
-java -version
-mvn -version
+npm start
 ```
 
-## Run on Windows
-
-1. Extract the ZIP file.
-2. Open the `library-management-system` folder in VS Code or IntelliJ IDEA.
-3. Open the terminal in that folder (the folder containing `pom.xml`).
-4. Run:
-
-```powershell
-mvn spring-boot:run
-```
-
-5. Wait until Spring Boot says the application has started.
-6. Open **http://localhost:8080** in your browser.
-
-To stop the application, press `Ctrl + C` in the terminal.
+Open <http://localhost:3000>. The server creates `.data/library.json` and seeds sample library records on first run. Set `PORT` to use another port.
 
 ## Demo accounts
 
@@ -47,56 +21,39 @@ To stop the application, press `Ctrl + C` in the terminal.
 | Librarian | `librarian@athenaeum.edu` | `librarian123` |
 | Member | `claire.bennett@athenaeum.edu` | `member123` |
 
-The login page also provides demo account autofill buttons.
+Other seeded members use `member123`.
 
-## Useful commands
-
-Run automated tests:
-
-```powershell
-mvn test
-```
-
-Create a runnable JAR:
-
-```powershell
-mvn clean package
-```
-
-Run the JAR:
-
-```powershell
-java -jar target/library-management-system-1.0.0.jar
-```
-
-## Database
-
-The application uses an embedded H2 database. It creates a `data` folder automatically and saves the library records there, so you do not need to install MySQL or configure a separate database.
-
-To reset the sample data, stop the application and delete the `data` folder. The sample records will be created again the next time the app starts.
-
-## Folder guide
+## Project map
 
 ```text
-library-management-system/
-├── pom.xml                  # Maven dependencies and build settings
-├── README.md                # This guide
-├── data/                    # Created automatically for database storage
-└── src/
-    ├── main/
-    │   ├── java/             # Java application code
-    │   │   └── edu/athenaeum/library/
-    │   │       ├── config/       # App and security configuration
-    │   │       ├── controller/   # Handles website requests
-    │   │       ├── dto/          # Form and view data objects
-    │   │       ├── model/        # Book, member, loan, reservation classes
-    │   │       ├── repository/   # Database access
-    │   │       ├── security/     # Login and user access
-    │   │       └── service/      # Main application logic
-    │   └── resources/
-    │       ├── static/           # CSS and JavaScript
-    │       └── templates/        # HTML pages
-    └── test/                     # Automated tests
+.
+├── docs/                       Architecture, API, and storage notes
+├── public/                     Browser-delivered application
+│   ├── assets/css/             Responsive styles
+│   └── assets/js/              Browser interactions and rendering
+├── server/                     JavaScript HTTP application
+│   ├── api/                    Request routing and authorization
+│   ├── domain/                 Shared errors and access rules
+│   ├── infrastructure/         JSON file storage
+│   └── services/               Authentication seed and library rules
+├── .data/                      Generated JSON records and backup (ignored)
+└── package.json                Runtime scripts and Node requirement
 ```
 
-The Java folders are kept because they separate the main parts of the application. This is the normal Maven/Spring Boot layout; removing those folders or mixing all Java classes together would make the project harder to maintain and may break package names.
+## Main workflows
+
+- Browse, search, filter, sort, add, edit, and remove books.
+- Manage member accounts and librarian/member roles.
+- Create, renew, and return loans; track overdue loans.
+- Place and cancel reservations.
+- Members can review their own loans and reservations.
+
+See [architecture](docs/architecture.md), [API reference](docs/api.md), and [storage and backup](docs/storage.md).
+
+## Checks
+
+```powershell
+npm run check
+```
+
+This checks JavaScript syntax for the server entry points and browser app.
