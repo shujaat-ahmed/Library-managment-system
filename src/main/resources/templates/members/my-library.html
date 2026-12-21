@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Library')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>My Library</h1>
+                <p>Manage your borrowed books, upcoming due dates, reservations, and borrowing history.</p>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/books}" class="btn btn-primary">Browse Catalog</a>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Member Card Header -->
+            <section class="welcome-banner">
+                <div>
+                    <h2 th:text="${member.fullName}">Ayan Khan</h2>
+                    <p th:text="${member.department} + ' · ' + ${member.email}">Dept</p>
+                    <div class="banner-meta-pills">
+                        <span class="banner-pill" th:text="'Card ID: ' + ${member.memberCode}">PUB-2026-101</span>
+                        <span class="banner-pill" th:text="${member.role.displayName}">Member</span>
+                        <span class="banner-pill" th:text="'Member since ' + ${member.joinedDate}">Since</span>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold-300);">Late Fee Policy</div>
+                    <div class="font-serif" style="font-size:1.3rem;color:#fff;" th:text="'$' + ${dailyLateFee} + ' / day'">$0.50 / day</div>
+                </div>
+            </section>
+
+            <!-- Personal Summary Cards -->
+            <section class="kpi-grid" aria-label="Personal library summary">
+                <div class="kpi-card">
+                    <div class="kpi-label">Current Loans</div>
+                    <div class="kpi-value" th:text="${#lists.size(activeLoans)}">0</div>
+                    <div class="kpi-meta">Books checked out</div>
+                </div>
+                <div class="kpi-card danger">
+                    <div class="kpi-label">Overdue Items</div>
+                    <div class="kpi-value" th:text="${overdueCount}">0</div>
+                    <div class="kpi-meta" th:text="${overdueCount > 0} ? 'Please return promptly' : 'All loans in good standing'">Status</div>
+                </div>
+                <div class="kpi-card gold">
+                    <div class="kpi-label">Active Reservations</div>
+                    <div class="kpi-value" th:text="${#lists.size(activeReservations)}">0</div>
+                    <div class="kpi-meta">Waitlist &amp; ready holds</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Books Returned</div>
+                    <div class="kpi-value" th:text="${#lists.size(returnedLoans)}">0</div>
+                    <div class="kpi-meta">Total borrowing history</div>
+                </div>
+            </section>
+
+            <!-- Current Loans -->
+            <section class="card" style="margin-bottom:22px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Current Loans &amp; Due Dates</h2>
+                        <p class="card-header-sub" th:text="'Books may be renewed up to ' + ${maxRenewals} + ' times if not overdue or reserved by another patron.'">Policy</p>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(activeLoans)}" class="empty-state" style="padding:32px;">
+                    <h3>You have no active loans</h3>
+                    <p>Explore the catalog to borrow available books.</p>
+                    <a th:href="@{/books}" class="btn btn-primary btn-sm">Find a Book</a>
+                </div>
+                <div th:unless="${#lists.isEmpty(activeLoans)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Borrowed</th>
+                            <th scope="col">Due Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Renewals</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="loan : ${activeLoans}">
+                            <td>
+                                <a th:href="@{/books/{id}(id=${loan.book.id})}" class="cell-primary" th:text="${loan.book.title}">Book</a>
+                                <span class="cell-secondary" th:text="${loan.book.author} + ' · Shelf ' + ${loan.book.shelfLocation}">Author</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${loan.loanDate}">Date</td>
+                            <td class="tabular-nums" style="font-weight:600;" th:text="${loan.dueDate}">Date</td>
+                            <td>
+                                <span th:if="${loan.overdue}" class="badge badge-danger tabular-nums"
+                                      th:text="${loan.daysOverdue} + 'd overdue ($' + ${loan.calculateLateFee(dailyLateFee)} + ')'">Overdue</span>
+                                <span th:if="${!loan.overdue && loan.dueSoon}" class="badge badge-warning tabular-nums"
+                                      th:text="${loan.daysRemaining == 0} ? 'Due today' : 'Due in ' + ${loan.daysRemaining} + 'd'">Due soon</span>
+                                <span th:if="${!loan.overdue && !loan.dueSoon}" class="badge badge-available tabular-nums"
+                                      th:text="${loan.daysRemaining} + ' days left'">Active</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${loan.renewalsCount} + ' / ' + ${maxRenewals}">0 / 2</td>
+                            <td>
+                                <div class="table-actions">
+                                    <form th:if="${!loan.overdue && loan.renewalsCount < maxRenewals}"
+                                          th:action="@{/loans/{id}/renew(id=${loan.id})}" method="post" style="margin:0;">
+                                        <input type="hidden" name="redirectTo" value="/my-library"/>
+                                        <button type="submit" class="btn btn-secondary btn-sm">Renew +7d</button>
+                                    </form>
+                                    <form th:action="@{/loans/{id}/return(id=${loan.id})}" method="post" style="margin:0;"
+                                          data-confirm-title="Return Book"
+                                          data-confirm-button="Confirm Return"
+                                          th:data-confirm-message="|Mark '${loan.book.title}' as returned today?|">
+                                        <input type="hidden" name="redirectTo" value="/my-library"/>
+                                        <button type="submit" class="btn btn-primary btn-sm">Return</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Reservations -->
+            <section class="card" style="margin-bottom:22px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Reservation Status</h2>
+                        <p class="card-header-sub">Track waitlist positions and copies ready for pickup</p>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(activeReservations)}" class="empty-state" style="padding:30px;">
+                    <h3>No active reservations</h3>
+                    <p>When all copies of a book are checked out, you can place a reservation from its detail page.</p>
+                </div>
+                <div th:unless="${#lists.isEmpty(activeReservations)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Requested</th>
+                            <th scope="col">Queue Position</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="rv : ${activeReservations}">
+                            <td>
+                                <a th:href="@{/books/{id}(id=${rv.reservation.book.id})}" class="cell-primary" th:text="${rv.reservation.book.title}">Book</a>
+                                <span class="cell-secondary" th:text="${rv.reservation.book.author}">Author</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${#temporals.format(rv.reservation.reservedAt, 'yyyy-MM-dd')}">Date</td>
+                            <td class="tabular-nums"><strong th:text="'#' + ${rv.queuePosition}">#1</strong></td>
+                            <td>
+                                <span th:if="${rv.reservation.status.name() == 'READY'}" class="badge badge-info"
+                                      th:text="'Ready — Pick up by ' + ${rv.reservation.readyUntil}">Ready</span>
+                                <span th:if="${rv.reservation.status.name() == 'WAITING'}" class="badge badge-gold">Waiting in Queue</span>
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <form th:if="${rv.reservation.status.name() == 'READY'}"
+                                          th:action="@{/books/{id}/borrow(id=${rv.reservation.book.id})}" method="post" style="margin:0;">
+                                        <button type="submit" class="btn btn-primary btn-sm">Borrow Now</button>
+                                    </form>
+                                    <form th:action="@{/reservations/{id}/cancel(id=${rv.reservation.id})}" method="post" style="margin:0;"
+                                          data-confirm-title="Cancel Reservation"
+                                          data-confirm-button="Cancel Reservation"
+                                          th:data-confirm-message="|Cancel your reservation for '${rv.reservation.book.title}'?|">
+                                        <input type="hidden" name="redirectTo" value="/my-library"/>
+                                        <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Borrowing History -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Borrowing History</h2>
+                        <p class="card-header-sub">Completed loans previously returned to the library</p>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(returnedLoans)}" class="empty-state" style="padding:30px;">
+                    <h3>No completed loans yet</h3>
+                    <p>Your returned books will appear here for future reference.</p>
+                </div>
+                <div th:unless="${#lists.isEmpty(returnedLoans)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Borrowed</th>
+                            <th scope="col">Due Date</th>
+                            <th scope="col">Returned</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="loan : ${returnedLoans}">
+                            <td>
+                                <a th:href="@{/books/{id}(id=${loan.book.id})}" class="cell-primary" th:text="${loan.book.title}">Book</a>
+                                <span class="cell-secondary" th:text="${loan.book.author}">Author</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${loan.loanDate}">Date</td>
+                            <td class="tabular-nums" th:text="${loan.dueDate}">Date</td>
+                            <td class="tabular-nums" th:text="${loan.returnDate}">Date</td>
+                            <td>
+                                <span th:if="${loan.returnedLate}" class="badge badge-warning"
+                                      th:text="'Returned Late (' + ${loan.daysOverdue} + 'd)'">Late</span>
+                                <span th:unless="${loan.returnedLate}" class="badge badge-available">Returned On Time</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

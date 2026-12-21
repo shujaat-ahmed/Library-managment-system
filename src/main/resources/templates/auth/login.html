@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body class="login-body">
+
+<section class="login-showcase" aria-label="Library overview">
+    <div>
+        <div style="display:flex;align-items:center;gap:12px;">
+            <span class="brand-crest" style="width:46px;height:46px;" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    <line x1="9" y1="7" x2="16" y2="7"/>
+                    <line x1="9" y1="11" x2="14" y2="11"/>
+                </svg>
+            </span>
+            <div>
+                <div class="brand-title" style="font-size:1.2rem;">CYPERS KNOWLEDGE HUB</div>
+                <div class="brand-subtitle">Public Library</div>
+            </div>
+        </div>
+
+        <h1>Public library circulation, reservations, and catalog management.</h1>
+        <p>
+            Discover community collections across a wide range of subjects, monitor due dates and overdue notices,
+            reserve checked-out books, and manage library member accounts from one simple workspace.
+        </p>
+
+        <div class="login-features">
+            <div class="login-feature">
+                <strong>Unified Catalog</strong>
+                <span>Search by title, author, ISBN, category, and live availability.</span>
+            </div>
+            <div class="login-feature">
+                <strong>Smart Reservations</strong>
+                <span>Automatic FIFO waitlists promote holds the moment a copy returns.</span>
+            </div>
+            <div class="login-feature">
+                <strong>Overdue Tracking</strong>
+                <span>Clear due-date alerts, accrued fee policy, and quick check-in.</span>
+            </div>
+            <div class="login-feature">
+                <strong>Role-Based Access</strong>
+                <span>Dedicated circulation desk for librarians and self-service portal for members.</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="font-size:0.8rem;color:rgba(217,227,238,0.62);margin-top:32px;">
+        CYPERS KNOWLEDGE HUB &bull; Community Knowledge &bull; Open to Everyone
+    </div>
+</section>
+
+<main class="login-panel">
+    <div class="login-card">
+        <h2>Sign in to your account</h2>
+        <p class="subtitle">Use your public library credentials to continue.</p>
+
+        <div th:if="${loginError}" class="alert alert-error" role="alert" style="margin-bottom:18px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span th:text="${loginError}">Invalid credentials.</span>
+        </div>
+
+        <div th:if="${logoutMessage}" class="alert alert-info" role="status" style="margin-bottom:18px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <span th:text="${logoutMessage}">Signed out.</span>
+        </div>
+
+        <form th:action="@{/login}" method="post" novalidate>
+            <div class="form-group" style="margin-bottom:16px;">
+                <label for="email" class="form-label">Email Address</label>
+                <input id="email" name="email" type="email" class="form-control"
+                       placeholder="name@example.com" autocomplete="username" required autofocus/>
+            </div>
+
+            <div class="form-group" style="margin-bottom:20px;">
+                <label for="password" class="form-label">Password</label>
+                <input id="password" name="password" type="password" class="form-control"
+                       placeholder="Enter your password" autocomplete="current-password" required/>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="padding:11px 16px;">
+                Sign In to Library
+            </button>
+        </form>
+
+        <div class="demo-box">
+            <div class="demo-box-title">Demo Access Accounts</div>
+
+            <div class="demo-account">
+                <div>
+                    <strong>Librarian &middot; Shujaat Ahmed</strong>
+                    <code>librarian@cypersknowledgehub.org / librarian123</code>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-demo-email="librarian@cypersknowledgehub.org"
+                        data-demo-password="librarian123">Fill</button>
+            </div>
+
+            <div class="demo-account" style="margin-bottom:0;">
+                <div>
+                    <strong>Member &middot; Ayan Khan</strong>
+                    <code>ayan.khan@cypersknowledgehub.org / member123</code>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-demo-email="ayan.khan@cypersknowledgehub.org"
+                        data-demo-password="member123">Fill</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

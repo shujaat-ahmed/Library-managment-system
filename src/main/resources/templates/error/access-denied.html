@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Restricted')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>Access Restricted</h1>
+                <p>This area is reserved for authorized library staff.</p>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div class="card">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    <h3>Librarian Permissions Required</h3>
+                    <p>
+                        Your current account does not have permission to open this page. You can browse the catalog
+                        or return to your personal library dashboard.
+                    </p>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                        <a th:href="@{/dashboard}" class="btn btn-primary">Go to Dashboard</a>
+                        <a th:href="@{/my-library}" class="btn btn-secondary">Open My Library</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

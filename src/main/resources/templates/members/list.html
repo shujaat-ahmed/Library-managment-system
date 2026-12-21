@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Members')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>Member Directory</h1>
+                <p th:text="${totalMembers} + ' registered members · ' + ${totalLibrarians} + ' library staff'">Directory</p>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/members/new}" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="8.5" cy="7" r="4"/>
+                        <line x1="20" y1="8" x2="20" y2="14"/>
+                        <line x1="23" y1="11" x2="17" y2="11"/>
+                    </svg>
+                    Register Member
+                </a>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="filter-bar" aria-label="Search members">
+                <form th:action="@{/members}" method="get" class="filter-form">
+                    <div class="filter-group grow">
+                        <label for="q" class="filter-label">Search Name, Email, Card ID, or Department</label>
+                        <input id="q" name="q" type="search" class="form-control"
+                               th:value="${query}" placeholder="e.g., Claire, PUB-2026, Economics..."/>
+                    </div>
+                    <div class="filter-group">
+                        <label for="status" class="filter-label">Account Status</label>
+                        <select id="status" name="status" class="form-control">
+                            <option value="all" th:selected="${selectedStatus == 'all'}">All Accounts</option>
+                            <option value="active" th:selected="${selectedStatus == 'active'}">Active Only</option>
+                            <option value="inactive" th:selected="${selectedStatus == 'inactive'}">Inactive Only</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        <a th:href="@{/members}" class="btn btn-secondary">Reset</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <div th:if="${#lists.isEmpty(members)}" class="empty-state">
+                    <h3>No matching accounts found</h3>
+                    <p>Adjust your search query or register a new library member.</p>
+                    <a th:href="@{/members/new}" class="btn btn-primary btn-sm">Register Member</a>
+                </div>
+                <div th:unless="${#lists.isEmpty(members)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Member</th>
+                            <th scope="col">Card ID &amp; Dept.</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Loans</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${members}">
+                            <td>
+                                <a th:href="@{/members/{id}(id=${m.id})}" class="cell-primary" th:text="${m.fullName}">Name</a>
+                                <span class="cell-secondary" th:text="${m.email}">email@cypersknowledgehub.org</span>
+                            </td>
+                            <td>
+                                <span class="cell-primary tabular-nums" style="font-size:0.86rem;" th:text="${m.memberCode}">PUB-2026-101</span>
+                                <span class="cell-secondary" th:text="${m.department}">Department</span>
+                            </td>
+                            <td>
+                                <span th:if="${m.role.name() == 'LIBRARIAN'}" class="badge badge-gold">Librarian</span>
+                                <span th:if="${m.role.name() == 'MEMBER'}" class="badge badge-info">Member</span>
+                            </td>
+                            <td class="tabular-nums">
+                                <span th:text="${activeLoanCounts[m.id]} + ' active'">0 active</span>
+                                <span th:if="${overdueLoanCounts[m.id] > 0}"
+                                      class="badge badge-danger" style="margin-left:6px;"
+                                      th:text="${overdueLoanCounts[m.id]} + ' overdue'">1 overdue</span>
+                            </td>
+                            <td>
+                                <span th:if="${m.active}" class="badge badge-available">Active</span>
+                                <span th:unless="${m.active}" class="badge badge-neutral">Inactive</span>
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a th:href="@{/members/{id}(id=${m.id})}" class="btn btn-secondary btn-sm">Profile</a>
+                                    <a th:href="@{/members/{id}/edit(id=${m.id})}" class="btn btn-secondary btn-sm">Edit</a>
+                                    <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post" style="margin:0;"
+                                          data-confirm-title="Delete Member Account"
+                                          data-confirm-button="Delete Account"
+                                          th:data-confirm-message="|Permanently remove ${m.fullName} (${m.memberCode}) from the system?|">
+                                        <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

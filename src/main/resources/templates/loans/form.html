@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Issue New Loan')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a th:href="@{/dashboard}">Dashboard</a>
+                    <span aria-hidden="true">/</span>
+                    <a th:href="@{/loans}">Loans &amp; Returns</a>
+                    <span aria-hidden="true">/</span>
+                    <span>Issue Loan</span>
+                </nav>
+                <h1>Issue New Book Loan</h1>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" style="max-width:720px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Circulation Checkout Form</h2>
+                        <p class="card-header-sub" th:text="'Standard loan period is ' + ${defaultLoanDays} + ' days. Reservation holds are automatically respected.'">Info</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/loans/issue}" th:object="${loanForm}" method="post" novalidate>
+                        <div class="form-grid">
+                            <div class="form-group full">
+                                <label for="bookId" class="form-label">Select Book<span class="required-mark">*</span></label>
+                                <select id="bookId" th:field="*{bookId}" class="form-control"
+                                        th:classappend="${#fields.hasErrors('bookId')} ? 'is-invalid' : ''" required>
+                                    <option value="">Choose a title from the catalog...</option>
+                                    <option th:each="b : ${books}" th:value="${b.id}"
+                                            th:text="${b.title} + ' — ' + ${b.author} + ' (' + ${b.availableCopies} + '/' + ${b.totalCopies} + ' available)'">Book</option>
+                                </select>
+                                <span class="field-error" th:if="${#fields.hasErrors('bookId')}" th:errors="*{bookId}">Error</span>
+                            </div>
+
+                            <div class="form-group full">
+                                <label for="memberId" class="form-label">Select Patron / Member<span class="required-mark">*</span></label>
+                                <select id="memberId" th:field="*{memberId}" class="form-control"
+                                        th:classappend="${#fields.hasErrors('memberId')} ? 'is-invalid' : ''" required>
+                                    <option value="">Choose an active member account...</option>
+                                    <option th:each="m : ${members}" th:value="${m.id}"
+                                            th:text="${m.fullName} + ' (' + ${m.memberCode} + ' · ' + ${m.department} + ')'">Member</option>
+                                </select>
+                                <span class="field-error" th:if="${#fields.hasErrors('memberId')}" th:errors="*{memberId}">Error</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dueDate" class="form-label">Return Due Date<span class="required-mark">*</span></label>
+                                <input id="dueDate" type="date" th:field="*{dueDate}" class="form-control tabular-nums"
+                                       th:classappend="${#fields.hasErrors('dueDate')} ? 'is-invalid' : ''" required/>
+                                <span class="field-error" th:if="${#fields.hasErrors('dueDate')}" th:errors="*{dueDate}">Error</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="notes" class="form-label">Desk Notes (optional)</label>
+                                <input id="notes" type="text" th:field="*{notes}" class="form-control"
+                                       placeholder="e.g., Course reserve / seminar copy"/>
+                                <span class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Error</span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Confirm Checkout</button>
+                            <a th:href="@{/loans}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

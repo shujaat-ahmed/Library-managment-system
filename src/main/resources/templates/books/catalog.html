@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Book Catalog')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>Book Catalog</h1>
+                <p th:text="'Showing ' + ${#lists.size(books)} + ' of ' + ${totalTitles} + ' cataloged titles across the public library.'">Catalog</p>
+            </div>
+            <div class="topbar-actions">
+                <div class="view-toggle" role="group" aria-label="Catalog display view">
+                    <a th:href="@{/books(q=${query},category=${selectedCategory},availability=${selectedAvailability},sort=${selectedSort},view='table')}"
+                       th:classappend="${selectedView == 'table'} ? 'active' : ''"
+                       title="Table view">Table</a>
+                    <a th:href="@{/books(q=${query},category=${selectedCategory},availability=${selectedAvailability},sort=${selectedSort},view='grid')}"
+                       th:classappend="${selectedView == 'grid'} ? 'active' : ''"
+                       title="Grid view">Grid</a>
+                </div>
+                <a sec:authorize="hasRole('LIBRARIAN')" th:href="@{/books/new}" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Add New Book
+                </a>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Search & Filters -->
+            <section class="filter-bar" aria-label="Search and filter books">
+                <form th:action="@{/books}" method="get" class="filter-form">
+                    <input type="hidden" name="view" th:value="${selectedView}"/>
+
+                    <div class="filter-group grow">
+                        <label for="q" class="filter-label">Search Title, Author, or ISBN</label>
+                        <input id="q" name="q" type="search" class="form-control"
+                               th:value="${query}" placeholder="e.g., Algorithms, Kleppmann, 978-..."/>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="category" class="filter-label">Category</label>
+                        <select id="category" name="category" class="form-control">
+                            <option value="all" th:selected="${selectedCategory == 'all'}">All Categories</option>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"
+                                    th:selected="${selectedCategory == cat}">Category</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="availability" class="filter-label">Availability</label>
+                        <select id="availability" name="availability" class="form-control">
+                            <option value="all" th:selected="${selectedAvailability == 'all'}">All Statuses</option>
+                            <option value="available" th:selected="${selectedAvailability == 'available'}">Available Now</option>
+                            <option value="unavailable" th:selected="${selectedAvailability == 'unavailable'}">Checked Out (Waitlist)</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="sort" class="filter-label">Sort By</label>
+                        <select id="sort" name="sort" class="form-control">
+                            <option value="title" th:selected="${selectedSort == 'title'}">Title (A&ndash;Z)</option>
+                            <option value="author" th:selected="${selectedSort == 'author'}">Author (A&ndash;Z)</option>
+                            <option value="newest" th:selected="${selectedSort == 'newest'}">Publication Year</option>
+                            <option value="available" th:selected="${selectedSort == 'available'}">Most Available</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex;gap:8px;">
+                        <button type="submit" class="btn btn-primary">Apply</button>
+                        <a th:href="@{/books(view=${selectedView})}" class="btn btn-secondary">Reset</a>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Empty State -->
+            <section th:if="${#lists.isEmpty(books)}" class="card">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <h3>No matching books found</h3>
+                    <p>Try broadening your search keywords or resetting the category and availability filters.</p>
+                    <a th:href="@{/books}" class="btn btn-secondary">Reset Filters</a>
+                </div>
+            </section>
+
+            <!-- Table View -->
+            <section th:if="${!#lists.isEmpty(books) && selectedView == 'table'}" class="card">
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Title &amp; Author</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Shelf / ISBN</th>
+                            <th scope="col">Copies</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="book : ${books}">
+                            <td>
+                                <div class="book-row-item">
+                                    <span class="mini-cover" th:style="'background:' + ${book.accentColor}"
+                                          th:text="${book.monogram}" aria-hidden="true">BK</span>
+                                    <div>
+                                        <a th:href="@{/books/{id}(id=${book.id})}" class="cell-primary" th:text="${book.title}">Title</a>
+                                        <span class="cell-secondary" th:text="${book.author} + (${book.publicationYear != null} ? ' · ' + ${book.publicationYear} : '')">Author</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-neutral" th:text="${book.category}">Category</span>
+                            </td>
+                            <td>
+                                <span class="cell-primary tabular-nums" style="font-size:0.86rem;" th:text="${book.shelfLocation}">CS-101</span>
+                                <span class="cell-secondary tabular-nums" th:text="${book.isbn}">ISBN</span>
+                            </td>
+                            <td class="tabular-nums">
+                                <strong th:text="${book.availableCopies}">2</strong>
+                                <span style="color:var(--text-muted);" th:text="' / ' + ${book.totalCopies}">/ 3</span>
+                            </td>
+                            <td>
+                                <span th:if="${book.availableCopies > 0 && !book.lowStock}" class="badge badge-available">Available</span>
+                                <span th:if="${book.lowStock}" class="badge badge-warning">Low Stock</span>
+                                <span th:if="${book.availableCopies == 0}" class="badge badge-danger">Checked Out</span>
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a th:href="@{/books/{id}(id=${book.id})}" class="btn btn-secondary btn-sm">Details</a>
+                                    <a sec:authorize="hasRole('LIBRARIAN')" th:href="@{/books/{id}/edit(id=${book.id})}"
+                                       class="btn btn-secondary btn-sm">Edit</a>
+                                    <form sec:authorize="hasRole('LIBRARIAN')"
+                                          th:action="@{/books/{id}/delete(id=${book.id})}" method="post"
+                                          style="margin:0;"
+                                          data-confirm-title="Remove Book"
+                                          data-confirm-button="Remove Book"
+                                          th:data-confirm-message="|Permanently remove '${book.title}' and its historical records from the catalog?|">
+                                        <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Grid View -->
+            <section th:if="${!#lists.isEmpty(books) && selectedView == 'grid'}" class="book-grid" aria-label="Catalog grid">
+                <article th:each="book : ${books}" class="book-card">
+                    <div class="book-card-banner" th:style="'background:' + ${book.accentColor}">
+                        <span class="book-card-monogram" th:text="${book.monogram}">BK</span>
+                        <span th:if="${book.availableCopies > 0 && !book.lowStock}" class="badge badge-available">Available</span>
+                        <span th:if="${book.lowStock}" class="badge badge-warning">Low Stock</span>
+                        <span th:if="${book.availableCopies == 0}" class="badge badge-danger">Checked Out</span>
+                    </div>
+                    <div class="book-card-body">
+                        <div class="book-card-cat" th:text="${book.category}">Category</div>
+                        <a th:href="@{/books/{id}(id=${book.id})}" class="book-card-title" th:text="${book.title}">Title</a>
+                        <div class="book-card-author" th:text="${book.author}">Author</div>
+                        <div class="cell-secondary tabular-nums" th:text="'Shelf ' + ${book.shelfLocation} + ' · ' + ${book.availableCopies} + '/' + ${book.totalCopies} + ' copies free'">Shelf</div>
+                        <div class="book-card-footer">
+                            <a th:href="@{/books/{id}(id=${book.id})}" class="btn btn-primary btn-sm">View Details</a>
+                            <a sec:authorize="hasRole('LIBRARIAN')" th:href="@{/books/{id}/edit(id=${book.id})}"
+                               class="btn btn-secondary btn-sm">Edit</a>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

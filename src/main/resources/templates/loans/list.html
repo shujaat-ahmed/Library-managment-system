@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Loans & Returns')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>Loans &amp; Returns</h1>
+                <p th:text="${activeCount} + ' active loans · ' + ${overdueCount} + ' overdue · ' + ${dueSoonCount} + ' due within 3 days'">Circulation</p>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/overdue}" class="btn btn-secondary">Overdue Tracker</a>
+                <a th:href="@{/loans/new}" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Issue New Loan
+                </a>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <nav class="tabs" aria-label="Filter loans">
+                <a th:href="@{/loans(filter='active')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'active'} ? 'active' : ''">Active Loans</a>
+                <a th:href="@{/loans(filter='overdue')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'overdue'} ? 'active' : ''">
+                    Overdue
+                    <span th:if="${overdueCount > 0}" class="badge badge-danger" style="padding:1px 7px;" th:text="${overdueCount}">0</span>
+                </a>
+                <a th:href="@{/loans(filter='returned')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'returned'} ? 'active' : ''">Returned History</a>
+                <a th:href="@{/loans(filter='all')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'all'} ? 'active' : ''">All Records</a>
+            </nav>
+
+            <section class="card">
+                <div th:if="${#lists.isEmpty(loans)}" class="empty-state">
+                    <h3>No loans in this view</h3>
+                    <p>Switch filter tabs or issue a new loan from the circulation desk.</p>
+                    <a th:href="@{/loans/new}" class="btn btn-primary btn-sm">Issue New Loan</a>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(loans)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Borrower</th>
+                            <th scope="col">Loaned</th>
+                            <th scope="col">Due Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="loan : ${loans}">
+                            <td>
+                                <a th:href="@{/books/{id}(id=${loan.book.id})}" class="cell-primary" th:text="${loan.book.title}">Book</a>
+                                <span class="cell-secondary" th:text="'Shelf ' + ${loan.book.shelfLocation}">Shelf</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/members/{id}(id=${loan.member.id})}" class="cell-primary" th:text="${loan.member.fullName}">Member</a>
+                                <span class="cell-secondary" th:text="${loan.member.memberCode}">ID</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${loan.loanDate}">Date</td>
+                            <td class="tabular-nums">
+                                <strong th:text="${loan.dueDate}">Date</strong>
+                                <span class="cell-secondary" th:if="${loan.status.name() == 'RETURNED'}"
+                                      th:text="'Returned ' + ${loan.returnDate}">Returned</span>
+                            </td>
+                            <td>
+                                <span th:if="${loan.status.name() == 'RETURNED' && !loan.returnedLate}" class="badge badge-neutral">Returned On Time</span>
+                                <span th:if="${loan.status.name() == 'RETURNED' && loan.returnedLate}" class="badge badge-warning"
+                                      th:text="'Returned Late (' + ${loan.daysOverdue} + 'd)'">Late</span>
+                                <span th:if="${loan.overdue}" class="badge badge-danger tabular-nums"
+                                      th:text="${loan.daysOverdue} + 'd overdue'">Overdue</span>
+                                <span th:if="${loan.status.name() == 'ACTIVE' && !loan.overdue && loan.dueSoon}" class="badge badge-warning">Due Soon</span>
+                                <span th:if="${loan.status.name() == 'ACTIVE' && !loan.overdue && !loan.dueSoon}" class="badge badge-available">Active</span>
+                            </td>
+                            <td>
+                                <div class="table-actions" th:if="${loan.status.name() == 'ACTIVE'}">
+                                    <form th:if="${!loan.overdue}"
+                                          th:action="@{/loans/{id}/renew(id=${loan.id})}" method="post" style="margin:0;">
+                                        <input type="hidden" name="redirectTo" th:value="'/loans?filter=' + ${selectedFilter}"/>
+                                        <button type="submit" class="btn btn-secondary btn-sm">Renew</button>
+                                    </form>
+                                    <form th:action="@{/loans/{id}/return(id=${loan.id})}" method="post" style="margin:0;">
+                                        <input type="hidden" name="redirectTo" th:value="'/loans?filter=' + ${selectedFilter}"/>
+                                        <button type="submit" class="btn btn-primary btn-sm">Return</button>
+                                    </form>
+                                </div>
+                                <span th:unless="${loan.status.name() == 'ACTIVE'}" class="cell-secondary">Completed</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>

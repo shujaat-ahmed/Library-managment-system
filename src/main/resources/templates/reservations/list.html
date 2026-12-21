@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reservations Queue')}"></head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments/layout :: mobileBar}"></div>
+
+        <header class="topbar">
+            <div class="page-heading-group">
+                <h1>Reservations Queue</h1>
+                <p th:text="${activeCount} + ' active reservations · ' + ${readyCount} + ' copies ready for pickup'">Reservations</p>
+            </div>
+            <div class="topbar-actions">
+                <a th:href="@{/books(availability='unavailable')}" class="btn btn-secondary">View Checked-Out Titles</a>
+            </div>
+        </header>
+
+        <main id="main-content" class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <nav class="tabs" aria-label="Filter reservations">
+                <a th:href="@{/reservations(filter='active')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'active'} ? 'active' : ''">Active Queue</a>
+                <a th:href="@{/reservations(filter='ready')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'ready'} ? 'active' : ''">
+                    Ready for Pickup
+                    <span th:if="${readyCount > 0}" class="badge badge-info" style="padding:1px 7px;" th:text="${readyCount}">0</span>
+                </a>
+                <a th:href="@{/reservations(filter='waiting')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'waiting'} ? 'active' : ''">Waiting</a>
+                <a th:href="@{/reservations(filter='closed')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'closed'} ? 'active' : ''">Fulfilled / Cancelled</a>
+                <a th:href="@{/reservations(filter='all')}" class="tab-link"
+                   th:classappend="${selectedFilter == 'all'} ? 'active' : ''">All</a>
+            </nav>
+
+            <section class="card">
+                <div th:if="${#lists.isEmpty(reservations)}" class="empty-state">
+                    <h3>No reservations match this filter</h3>
+                    <p>When a book has no available copies, members can reserve it to hold the next returned copy.</p>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(reservations)}" class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Pos.</th>
+                            <th scope="col">Book</th>
+                            <th scope="col">Member</th>
+                            <th scope="col">Requested</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="rv : ${reservations}">
+                            <td class="tabular-nums">
+                                <strong th:if="${rv.queuePosition > 0}" th:text="'#' + ${rv.queuePosition}">#1</strong>
+                                <span th:unless="${rv.queuePosition > 0}" class="cell-secondary">&mdash;</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/books/{id}(id=${rv.reservation.book.id})}" class="cell-primary" th:text="${rv.reservation.book.title}">Book</a>
+                                <span class="cell-secondary" th:text="${rv.reservation.book.availableCopies} + '/' + ${rv.reservation.book.totalCopies} + ' available'">0/2</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/members/{id}(id=${rv.reservation.member.id})}" class="cell-primary" th:text="${rv.reservation.member.fullName}">Member</a>
+                                <span class="cell-secondary" th:text="${rv.reservation.member.memberCode} + ' · ' + ${rv.reservation.member.email}">Email</span>
+                            </td>
+                            <td class="tabular-nums" th:text="${#temporals.format(rv.reservation.reservedAt, 'yyyy-MM-dd HH:mm')}">Date</td>
+                            <td>
+                                <span th:if="${rv.reservation.status.name() == 'READY'}" class="badge badge-info"
+                                      th:text="'Ready until ' + ${rv.reservation.readyUntil}">Ready</span>
+                                <span th:if="${rv.reservation.status.name() == 'WAITING'}" class="badge badge-gold">Waiting</span>
+                                <span th:if="${rv.reservation.status.name() == 'FULFILLED'}" class="badge badge-available">Fulfilled</span>
+                                <span th:if="${rv.reservation.status.name() == 'CANCELLED'}" class="badge badge-neutral">Cancelled</span>
+                                <span th:if="${rv.reservation.status.name() == 'EXPIRED'}" class="badge badge-danger">Expired</span>
+                            </td>
+                            <td>
+                                <div class="table-actions" th:if="${rv.reservation.active}">
+                                    <form th:if="${rv.reservation.status.name() == 'READY'}"
+                                          th:action="@{/reservations/{id}/fulfill(id=${rv.reservation.id})}" method="post" style="margin:0;">
+                                        <button type="submit" class="btn btn-primary btn-sm">Issue Loan</button>
+                                    </form>
+                                    <form th:action="@{/reservations/{id}/cancel(id=${rv.reservation.id})}" method="post" style="margin:0;"
+                                          data-confirm-title="Cancel Reservation"
+                                          data-confirm-button="Cancel Reservation"
+                                          th:data-confirm-message="|Cancel reservation for '${rv.reservation.book.title}' held by ${rv.reservation.member.fullName}?|">
+                                        <input type="hidden" name="redirectTo" th:value="'/reservations?filter=' + ${selectedFilter}"/>
+                                        <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                                    </form>
+                                </div>
+                                <span th:unless="${rv.reservation.active}" class="cell-secondary">Closed</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: modalAndScripts}"></div>
+</body>
+</html>
